@@ -1,9 +1,13 @@
 package com.vextrainer.android.presentation.ui.lessons.viewer
 
 import android.graphics.Typeface
+import android.text.SpannableStringBuilder
 import android.text.style.BackgroundColorSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.TypefaceSpan
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -49,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.ViewCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vextrainer.android.R
@@ -195,7 +200,16 @@ private fun TopicContent(
                 }
             }
             markdownContent.isNotBlank() -> {
-                val segments = splitMarkdownSegments(markdownContent)
+                val blocks          = remember(markdownContent) { parseMarkdownBlocks(markdownContent) }
+                // Plain map, not Compose state: toggling updates the views directly, and this
+                // only restores what was open when the content is rebuilt (e.g. after Mark as Read).
+                val expandedDetails = remember(markdownContent) { mutableMapOf<Int, Boolean>() }
+                val style = MarkdownViewStyle(
+                    textColor      = textColorInt,
+                    background     = bgColorInt,
+                    codeBackground = codeBlockBgInt,
+                    codeText       = codeBlockTextInt
+                )
                 AndroidView(
                     factory = { ctx ->
                         LinearLayout(ctx).apply {
@@ -208,46 +222,7 @@ private fun TopicContent(
                     },
                     update = { container ->
                         container.removeAllViews()
-                        segments.forEach { segment ->
-                            if (segment.isCode) {
-                                val scrollView = HorizontalScrollView(container.context).apply {
-                                    isHorizontalScrollBarEnabled = true
-                                    layoutParams = LinearLayout.LayoutParams(
-                                        LinearLayout.LayoutParams.MATCH_PARENT,
-                                        LinearLayout.LayoutParams.WRAP_CONTENT
-                                    ).also { it.setMargins(0, 16, 0, 16) }
-                                    setBackgroundColor(codeBlockBgInt)
-                                    setPadding(24, 20, 24, 20)
-                                }
-                                val codeView = TextView(container.context).apply {
-                                    textSize = 13f
-                                    typeface = Typeface.MONOSPACE
-                                    setTextColor(codeBlockTextInt)
-                                    setBackgroundColor(codeBlockBgInt)
-                                    setSingleLine(false)
-                                    layoutParams = LinearLayout.LayoutParams(
-                                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                                        LinearLayout.LayoutParams.WRAP_CONTENT
-                                    )
-                                }
-                                markwon.setMarkdown(codeView, segment.text)
-                                scrollView.addView(codeView)
-                                container.addView(scrollView)
-                            } else {
-                                val textView = TextView(container.context).apply {
-                                    textSize = 16f
-                                    setTextColor(textColorInt)
-                                    setBackgroundColor(bgColorInt)
-                                    setLineSpacing(0f, 1.4f)
-                                    layoutParams = LinearLayout.LayoutParams(
-                                        LinearLayout.LayoutParams.MATCH_PARENT,
-                                        LinearLayout.LayoutParams.WRAP_CONTENT
-                                    ).also { it.setMargins(0, 4, 0, 4) }
-                                }
-                                markwon.setMarkdown(textView, segment.text)
-                                container.addView(textView)
-                            }
-                        }
+                        renderMarkdownBlocks(container, blocks, markwon, style, expandedDetails)
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -343,34 +318,118 @@ private fun TopicContent(
     }
 }
 
-private data class MarkdownSegment(val text: String, val isCode: Boolean)
+private class MarkdownViewStyle(
+    val textColor: Int,
+    val background: Int,
+    val codeBackground: Int,
+    val codeText: Int
+)
 
-private fun splitMarkdownSegments(markdown: String): List<MarkdownSegment> {
-    val segments  = mutableListOf<MarkdownSegment>()
-    val lines     = markdown.lines()
-    val buffer    = StringBuilder()
-    var inCode    = false
-    var codeFence = ""
-
-    for (line in lines) {
-        val trimmed = line.trimStart()
-        if (!inCode && (trimmed.startsWith("```") || trimmed.startsWith("~~~"))) {
-            val normal = buffer.toString().trim()
-            if (normal.isNotEmpty()) segments.add(MarkdownSegment(normal, false))
-            buffer.clear()
-            inCode    = true
-            codeFence = if (trimmed.startsWith("```")) "```" else "~~~"
-            buffer.appendLine(line)
-        } else if (inCode && trimmed.startsWith(codeFence)) {
-            buffer.appendLine(line)
-            segments.add(MarkdownSegment(buffer.toString().trim(), true))
-            buffer.clear()
-            inCode = false
-        } else {
-            buffer.appendLine(line)
+private fun renderMarkdownBlocks(
+    container: LinearLayout,
+    blocks: List<MarkdownBlock>,
+    markwon: Markwon,
+    style: MarkdownViewStyle,
+    expandedDetails: MutableMap<Int, Boolean>
+) {
+    val ctx = container.context
+    blocks.forEach { block ->
+        when (block) {
+            is MarkdownBlock.Code -> {
+                val scrollView = HorizontalScrollView(ctx).apply {
+                    isHorizontalScrollBarEnabled = true
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).also { it.setMargins(0, 16, 0, 16) }
+                    setBackgroundColor(style.codeBackground)
+                    setPadding(24, 20, 24, 20)
+                }
+                val codeView = TextView(ctx).apply {
+                    textSize = 13f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(style.codeText)
+                    setBackgroundColor(style.codeBackground)
+                    setSingleLine(false)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                markwon.setMarkdown(codeView, block.text)
+                scrollView.addView(codeView)
+                container.addView(scrollView)
+            }
+            is MarkdownBlock.Text -> {
+                val textView = TextView(ctx).apply {
+                    textSize = 16f
+                    setTextColor(style.textColor)
+                    setBackgroundColor(style.background)
+                    setLineSpacing(0f, 1.4f)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).also { it.setMargins(0, 4, 0, 4) }
+                }
+                markwon.setMarkdown(textView, block.text)
+                container.addView(textView)
+            }
+            is MarkdownBlock.Details -> renderDetails(container, block, markwon, style, expandedDetails)
         }
     }
-    val remaining = buffer.toString().trim()
-    if (remaining.isNotEmpty()) segments.add(MarkdownSegment(remaining, inCode))
-    return segments
+}
+
+/** HTML `<details>`: a "▶ summary" row that shows/hides its content, like a browser does. */
+private fun renderDetails(
+    container: LinearLayout,
+    block: MarkdownBlock.Details,
+    markwon: Markwon,
+    style: MarkdownViewStyle,
+    expandedDetails: MutableMap<Int, Boolean>
+) {
+    val ctx  = container.context
+    val body = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+    }
+    renderMarkdownBlocks(body, block.children, markwon, style, expandedDetails)
+
+    val summary = markwon.toMarkdown(block.summary)
+    val header  = TextView(ctx).apply {
+        textSize = 16f
+        setTextColor(style.textColor)
+        gravity   = Gravity.CENTER_VERTICAL
+        minHeight = (48 * resources.displayMetrics.density).toInt()   // touch target
+        val ripple = TypedValue()
+        ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+        setBackgroundResource(ripple.resourceId)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    fun show(expanded: Boolean) {
+        // ︎ keeps the triangles as text glyphs instead of emoji on some devices
+        header.text = SpannableStringBuilder(if (expanded) "▼︎  " else "▶︎  ")
+            .append(summary)
+        body.visibility = if (expanded) View.VISIBLE else View.GONE
+        ViewCompat.setStateDescription(
+            header,
+            ctx.getString(if (expanded) R.string.details_expanded else R.string.details_collapsed)
+        )
+    }
+
+    show(expandedDetails[block.id] ?: block.initiallyOpen)
+    header.setOnClickListener {
+        val expanded = !(expandedDetails[block.id] ?: block.initiallyOpen)
+        expandedDetails[block.id] = expanded
+        show(expanded)
+    }
+
+    container.addView(header)
+    container.addView(body)
 }

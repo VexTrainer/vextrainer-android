@@ -15,14 +15,14 @@ plugins {
 
 android {
     namespace = "com.vextrainer.android"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.vextrainer.android"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 20
-        versionName = "1.10"
+        targetSdk = 36
+        versionCode = 22
+        versionName = "1.12"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

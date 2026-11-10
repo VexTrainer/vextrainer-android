@@ -130,6 +130,8 @@
     <string name="topic_marked_read">Marked as read</string>
     <string name="topic_prev_button">Previous</string>
     <string name="topic_next_button">Next</string>
+    <string name="details_expanded">Expanded</string>
+    <string name="details_collapsed">Collapsed</string>
     <string name="topic_content_error">Failed to load topic content.</string>
     <string name="error_load_topic">Failed to load topic details.</string>
 
