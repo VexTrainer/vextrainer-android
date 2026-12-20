@@ -436,7 +436,9 @@ private fun BookmarkRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text     = "${bookmark.moduleName}: ${bookmark.lessonTitle}: ${bookmark.topicTitle}",
+                // Module and lesson titles already contain colons ("Module 00: ...",
+                // "Lesson 0.1: ..."), so join them the way the topic breadcrumb does.
+                text     = "${bookmark.moduleName}  ›  ${bookmark.lessonTitle}  ›  ${bookmark.topicTitle}",
                 style    = MaterialTheme.typography.bodyMedium,
                 color    = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
