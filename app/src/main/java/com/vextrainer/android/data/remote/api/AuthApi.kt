@@ -8,6 +8,9 @@ import com.vextrainer.android.data.remote.dto.auth.RefreshTokenRequestDto
 import com.vextrainer.android.data.remote.dto.auth.RegisterRequestDto
 import com.vextrainer.android.data.remote.dto.auth.UpdateProfileRequestDto
 import com.vextrainer.android.data.remote.dto.auth.ChangePasswordRequestDto
+import com.vextrainer.android.data.remote.dto.auth.ExternalLoginDataDto
+import com.vextrainer.android.data.remote.dto.auth.ExternalLoginRequestDto
+import retrofit2.Response
 import retrofit2.http.PUT
 import retrofit2.http.Body
 import retrofit2.http.POST
@@ -23,6 +26,15 @@ interface AuthApi {
     suspend fun login(
         @Body request: LoginRequestDto
     ): ApiResponse<LoginDataDto>
+
+    /**
+     * Google / Apple sign-in. Returns the raw Response because the result code
+     * in the body matters on errors too (4 = name required, 2 = not active).
+     */
+    @POST("Auth/external")
+    suspend fun externalLogin(
+        @Body request: ExternalLoginRequestDto
+    ): Response<ApiResponse<ExternalLoginDataDto>>
 
     @POST("Auth/refresh")
     suspend fun refreshToken(

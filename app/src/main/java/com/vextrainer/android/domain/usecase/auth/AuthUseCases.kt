@@ -25,3 +25,14 @@ class ForgotPasswordUseCase @Inject constructor(private val repo: AuthRepository
     suspend operator fun invoke(email: String): Result<Unit> =
         repo.forgotPassword(email)
 }
+
+
+/** Google / Apple sign-in (creates the account on first use). */
+class ExternalLoginUseCase @Inject constructor(private val repo: AuthRepository) {
+    suspend operator fun invoke(
+        provider: String,
+        idToken:  String,
+        nonce:    String?,
+        fullName: String? = null
+    ) = repo.externalLogin(provider, idToken, nonce, fullName)
+}

@@ -215,4 +215,11 @@
     <string name="activity_report_empty">No activity in the last 7 days.\nStart reading to build your streak!</string>
     <string name="error_load_activity_report">Failed to load activity report</string>
     <string name="quiz_status_incomplete">Incomplete</string>
+    <!-- Sign in with Google (Auth screens) -->
+    <string name="auth_or">or</string>
+    <string name="auth_continue_with_google">Continue with Google</string>
+    <string name="auth_google_name_title">What\'s your name?</string>
+    <string name="auth_google_name_message">We need your full name to create your VexTrainer account.</string>
+    <string name="auth_google_name_continue">Continue</string>
+    <string name="action_cancel">Cancel</string>
 </resources>

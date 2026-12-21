@@ -44,10 +44,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.vextrainer.android.R
+import com.vextrainer.android.presentation.ui.auth.google.GoogleSignInSection
 
 @Composable
 fun RegisterScreen(
     onNavigateToLogin: () -> Unit,
+    onSignedIn: () -> Unit,
     viewModel: RegisterViewModel = hiltViewModel()
 ) {
     val uiState         by viewModel.uiState.collectAsStateWithLifecycle()
@@ -223,6 +225,11 @@ fun RegisterScreen(
                     else
                         Text(stringResource(R.string.register_button), style = MaterialTheme.typography.labelLarge)
                 }
+
+                Spacer(Modifier.height(24.dp))
+
+                // Creates the account (or signs in, if it already exists).
+                GoogleSignInSection(onSignedIn = onSignedIn)
 
                 Spacer(Modifier.height(16.dp))
 

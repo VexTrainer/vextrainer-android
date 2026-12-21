@@ -26,3 +26,9 @@
 
 # Kotlin
 -keep class kotlin.Metadata { *; }
+
+# Credential Manager (Sign in with Google): keep the Play services provider R8 would otherwise drop
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** {
+  *;
+}

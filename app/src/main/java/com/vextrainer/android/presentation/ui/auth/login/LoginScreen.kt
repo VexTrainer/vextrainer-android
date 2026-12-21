@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vextrainer.android.R
+import com.vextrainer.android.presentation.ui.auth.google.GoogleSignInSection
 
 @Composable
 fun LoginScreen(
@@ -197,6 +198,11 @@ fun LoginScreen(
                     ) {
                         Text(stringResource(R.string.login_sign_up_button), style = MaterialTheme.typography.labelLarge)
                     }
+
+                    Spacer(Modifier.height(24.dp))
+
+                    // Signs in, or creates the account on first use.
+                    GoogleSignInSection(onSignedIn = onLoginSuccess)
                 }
 
                 // ── PASSWORD: back + password field + Sign In ─────────────

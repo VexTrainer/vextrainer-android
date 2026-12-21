@@ -24,6 +24,13 @@ android {
         versionCode = 22
         versionName = "1.12"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Google "Web application" OAuth client ID (not a secret). Sign in with Google
+        // asks for an ID token for this client, which the API accepts. Google also checks
+        // the app itself: the Cloud project needs an Android client with this package
+        // name and the SHA-1 of the signing key (debug, upload and Play App Signing keys).
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID",
+            "\"463854565680-n59p0svoegum2hiri83tvojdfn6grgpk.apps.googleusercontent.com\"")
     }
 
     signingConfigs {
@@ -119,9 +126,10 @@ dependencies {
     // Secure Storage
     implementation(libs.security.crypto)
 
-    // Credential Manager
-    // implementation(libs.credentials)
-    // implementation(libs.credentials.play)
+    // Credential Manager + Sign in with Google
+    implementation(libs.credentials)
+    implementation(libs.credentials.play)
+    implementation(libs.googleid)
 
     // Markdown + Syntax Highlighting
     implementation(libs.markwon.core)
