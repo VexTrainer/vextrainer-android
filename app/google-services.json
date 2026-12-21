@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "619458350332",
+    "project_id": "vextrainer-93398",
+    "storage_bucket": "vextrainer-93398.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:619458350332:android:696a522568138630fbdb79",
+        "android_client_info": {
+          "package_name": "com.vextrainer.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbHmcP4yrfYzd2u2sSzI9A5RexzOySJ98"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

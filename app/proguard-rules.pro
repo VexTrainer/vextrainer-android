@@ -24,6 +24,10 @@
 -keep class dagger.hilt.** { *; }
 -keep @dagger.hilt.android.lifecycle.HiltViewModel class * extends androidx.lifecycle.ViewModel { *; }
 
+# Crashlytics: keep file names and line numbers so crash reports point at real lines
+-keepattributes SourceFile,LineNumberTable
+-keep public class * extends java.lang.Exception
+
 # Kotlin
 -keep class kotlin.Metadata { *; }
 

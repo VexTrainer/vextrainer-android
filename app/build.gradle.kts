@@ -4,12 +4,18 @@ val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()
 keystoreProperties.load(keystorePropertiesFile.inputStream())
 
+// Crashlytics sends reports from release builds only. To test it from a debug build,
+// build with -PcrashlyticsInDebug=true.
+val crashlyticsInDebug = (findProperty("crashlyticsInDebug") as String?) == "true"
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)       // reads app/google-services.json
+    alias(libs.plugins.firebase.crashlytics)  // uploads the R8 mapping file on release builds
 //	id("kotlin-kapt")
 }
 
@@ -21,8 +27,8 @@ android {
         applicationId = "com.vextrainer.android"
         minSdk = 24
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.12"
+        versionCode = 23
+        versionName = "1.13"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Google "Web application" OAuth client ID (not a secret). Sign in with Google
@@ -31,6 +37,8 @@ android {
         // name and the SHA-1 of the signing key (debug, upload and Play App Signing keys).
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID",
             "\"463854565680-n59p0svoegum2hiri83tvojdfn6grgpk.apps.googleusercontent.com\"")
+
+        manifestPlaceholders["crashlyticsCollectionEnabled"] = "true"
     }
 
     signingConfigs {
@@ -43,6 +51,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["crashlyticsCollectionEnabled"] = crashlyticsInDebug.toString()
+        }
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
@@ -130,6 +141,10 @@ dependencies {
     implementation(libs.credentials)
     implementation(libs.credentials.play)
     implementation(libs.googleid)
+
+    // Firebase Crashlytics (crash reports; no Analytics)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
 
     // Markdown + Syntax Highlighting
     implementation(libs.markwon.core)

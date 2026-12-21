@@ -12,6 +12,10 @@
         android:fullBackupContent="@xml/backup_rules"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.VexTrainer">
+        <!-- Crashlytics: true in release, false in debug (see app/build.gradle.kts) -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="${crashlyticsCollectionEnabled}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
